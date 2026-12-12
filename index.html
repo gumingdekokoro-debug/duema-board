@@ -78,7 +78,15 @@ button:disabled{opacity:.4;cursor:default}
 .card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .back{background:radial-gradient(circle at 50% 50%,#f6d36b 0 8%,#c0392b 9% 16%,#1d2f6b 17% 28%,#3557b8 29% 62%,#24408f 63%)!important;border:2px solid #0d1a40}
 .card.sel{outline:3px solid var(--acc);outline-offset:1px;z-index:2}
-.badge{position:absolute;top:2px;right:2px;background:var(--gold);color:#000;font-size:11px;padding:0 4px;border-radius:6px;pointer-events:none}
+.badge{position:absolute;top:2px;right:2px;background:var(--gold);color:#000;font-size:11px;font-weight:700;padding:1px 5px;border-radius:6px;cursor:pointer;z-index:1}
+.tag{position:absolute;left:2px;bottom:2px;background:#fff;color:#123;font-size:10px;font-weight:700;padding:0 4px;border-radius:4px;pointer-events:none}
+.card.stk1{box-shadow:3px 3px 0 0 #0b1626,5px 5px 0 0 #c8d6ea}
+.card.stk2{box-shadow:3px 3px 0 0 #0b1626,5px 5px 0 0 #c8d6ea,8px 8px 0 0 #0b1626,10px 10px 0 0 #c8d6ea}
+.slot.hs{margin-right:9px}
+.card.back.crys{background:linear-gradient(135deg,#9be7f2 0%,#c7b3ff 35%,#6f8de0 60%,#b9f0ff 100%)!important;border:2px solid #3b4f9a}
+.card.back.crys::after{content:"水晶";position:absolute;inset:auto 0 3px 0;text-align:center;font-size:10px;font-weight:700;color:#1d2a5a}
+#field.stacking .zone .card{outline:2px dashed var(--gold);outline-offset:1px}
+#field.stacking .zone.hand .card{outline:0}
 .dl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;padding:3px;background:#4a5568;pointer-events:none}
 .hint{font-size:11px;opacity:.5;padding-left:4px}
 @media(max-width:700px){
@@ -94,10 +102,10 @@ button:disabled{opacity:.4;cursor:default}
 </main>
 
 <style>
-#menu{position:fixed;z-index:60;background:#0b1626;border:1px solid #4a6a99;border-radius:8px;padding:6px;display:none;width:250px;box-shadow:0 6px 20px #000a}
-#menu .t{font-size:12px;opacity:.8;margin:0 2px 5px}
-#menu .g{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
-#menu button{padding:3px 8px;font-size:13px}
+#menu{position:fixed;z-index:60;background:#0b1626f2;border:1px solid #4a6a99;border-radius:8px;padding:5px 6px;display:none;width:min(300px,94vw);max-height:92vh;overflow:auto;box-shadow:0 6px 20px #000a}
+#menu .t{font-size:11px;opacity:.8;margin:0 2px 3px}
+#menu .g{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px}
+#menu button{padding:3px 7px;font-size:12px}
 #menu input{width:52px;background:#16263d;border:1px solid #3d5d88;border-radius:5px;padding:2px 4px}
 .modal{position:fixed;inset:0;background:#000b;z-index:50;display:none;align-items:center;justify-content:center;padding:10px}
 .modal.on{display:flex}
@@ -199,7 +207,9 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;margin:6px 0}
     <li>カードをクリックすると赤枠で選択され、メニューが出ます。メニューの行き先ボタン、または移動させたいゾーン（空いている場所でも可）をクリックすると移動します。相手側のゾーンをクリックすれば相手側へ移動します。</li>
     <li>パソコンではカードをドラッグして、ゾーンや山札・墓地などの束へ落としても移動できます。</li>
     <li>山札・墓地・超次元・GRの束をクリックすると、それぞれのメニュー（ドロー、上からN枚を見る、GR召喚など）が出ます。</li>
-    <li>進化：進化させるカードを選び「重ねる（進化）」を押してから、バトルゾーンの進化元をクリックします。右上の「+数字」が下に重なっている枚数です。重なったカードを移動すると下のカードも同じ場所へ移動します。</li>
+    <li>重ねる：カードのメニューで「別のカードの上に重ねる」（進化、裁きの紋章をシールドの上に置く等）または「別のカードの下に入れる」（進化元を足す、カードの下に置く効果等）を押し、相手となるカード（バトル・フィールド・シールド・マナ・なんでもゾーン）をクリックします。墓地や山札の一覧からも同じ操作ができます。</li>
+    <li>重なっているカードは影が付き、右上に「下◯」（下にある枚数）が出ます。この表示をクリックすると、重なりの中身を一覧で見て、1枚ずつ表裏の切り替え・一番上への入れ替え・取り出しができます。シールドの束は1つのシールドとして数えます。</li>
+    <li>裏表：マナのカードは「裏向き（水晶）にする」で水晶マナ（裏向き）になり、水色の模様で表示されます。マナの見出しに水晶の枚数が出ます。シールドは「表向きにする」で表向きになり、左下に「表」と出ます。</li>
     <li>「ターン終了」で手番が交代し、次の手番のプレイヤーのカードがアンタップされ、1枚ドローします（先攻1ターン目はドローしません）。</li>
     <li>「上側の手札を隠す」をオンにすると、上側の手札は裏向きで表示され、詳細表示もできなくなります。操作はそのまま可能です。</li>
     <li>「上側を上下反転する」をオンにすると、相手側の盤面が180度回転し、向かい側に座った人から正しい向きで見える表示になります。</li>
@@ -214,9 +224,10 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;margin:6px 0}
 {
 const IMG='https://storage.googleapis.com/ka-nabell-card-images/img/';
 const ZN={deck:'山札',hand:'手札',shield:'シールド',mana:'マナ',battle:'バトル',field:'フィールド',free:'なんでも',grave:'墓地',hyper:'超次元',gr:'GR'};
-const DEST=['hand','battle','field','mana','free','shield','grave','deckTop','deckBottom','hyper','gr'];
-const DN={hand:'手札',battle:'バトル',field:'フィールド',free:'なんでもゾーン',mana:'マナ',shield:'シールド',grave:'墓地',deckTop:'山札の上',deckBottom:'山札の下',hyper:'超次元',gr:'GR'};
+const DEST=['hand','battle','field','mana','manaDown','free','shield','grave','deckTop','deckBottom','hyper','gr'];
+const DN={hand:'手札',battle:'バトル',field:'フィールド',manaDown:'マナ（裏向き＝水晶）',free:'なんでもゾーン',mana:'マナ',shield:'シールド',grave:'墓地',deckTop:'山札の上',deckBottom:'山札の下',hyper:'超次元',gr:'GR'};
 const PN={top:'上側',bottom:'下側'};
+const STK=['battle','field','shield','mana','free'];
 const LS='duemaBoard.decks.v1';
 let uid=1;
 const newP=()=>({name:'',src:null,deck:[],hand:[],shield:[],mana:[],battle:[],field:[],free:[],grave:[],hyper:[],gr:[]});
@@ -240,9 +251,10 @@ function locate(pl,zone,id){const a=S.p[pl][zone];return[a,a.findIndex(c=>c.id==
 function take(pl,zone,id){const[a,i]=locate(pl,zone,id);return i<0?null:a.splice(i,1)[0]}
 function put(c,pl,dest){
   const P=S.p[pl];
-  if(dest==='battle'){c.down=false;c.tap=false;P.battle.push(c);return}
+  if(dest==='battle'||dest==='field'){c.down=false;c.tap=false;P[dest].push(c);return}
   const cs=[c,...c.under];
-  cs.forEach(x=>{x.tap=false;x.under=[];x.down=dest==='shield'||dest==='deckTop'||dest==='deckBottom'});
+  cs.forEach(x=>{x.tap=false;x.under=[];x.down=dest==='shield'||dest==='manaDown'||dest==='deckTop'||dest==='deckBottom'});
+  if(dest==='manaDown'){P.mana.push(...cs);return}
   if(dest==='deckTop')P.deck.unshift(...cs);
   else if(dest==='deckBottom')P.deck.push(...cs);
   else P[dest].push(...cs);
@@ -263,7 +275,9 @@ const hidden=(pl,zone,c)=>zone==='hand'?(pl==='top'&&OPT.hide):c.down;
 function cardHTML(pl,zone,c){
   const back=hidden(pl,zone,c);
   const inner=back?'':(c.img?`<img src="${esc(src(c.img))}" alt="" loading="lazy" draggable="false">`:`<div class="dl">${esc(c.label)}</div>`);
-  return `<div class="slot${c.tap?' tap':''}"><div class="card${back?' back':''}${sel&&sel.id===c.id?' sel':''}" draggable="true" data-pl="${pl}" data-zone="${zone}" data-id="${c.id}">${inner}${c.under.length?`<span class="badge">+${c.under.length}</span>`:''}</div></div>`;
+  const n=c.under.length,cls=(back?' back':'')+(back&&zone==='mana'&&c.down?' crys':'')+(n?(n>1?' stk2':' stk1'):'')+(sel&&sel.id===c.id?' sel':'');
+  const tag=zone==='shield'&&!c.down?'<span class="tag">表</span>':'';
+  return `<div class="slot${c.tap?' tap':''}${n?' hs':''}"><div class="card${cls}" draggable="true" data-pl="${pl}" data-zone="${zone}" data-id="${c.id}">${inner}${tag}${n?`<span class="badge" title="重なりを見る">下${n}</span>`:''}</div></div>`;
 }
 function zoneHTML(pl,zone,bare){
   const a=S.p[pl][zone];
@@ -279,7 +293,7 @@ function pileHTML(pl,zone){
 function subHTML(pl,kind){
   const P=S.p[pl];
   if(kind==='field')return `<div class="sub field"><span class="cap">フィールド ${P.field.length}</span>${zoneHTML(pl,'field',true)}</div>`;
-  if(kind==='mana')return `<div class="sub"><span class="cap">マナ ${P.mana.length}（未タップ ${P.mana.filter(c=>!c.tap).length}）／墓地</span>${zoneHTML(pl,'mana',true)}${pileHTML(pl,'grave')}</div>`;
+  if(kind==='mana')return `<div class="sub"><span class="cap">マナ ${P.mana.length}（未タップ ${P.mana.filter(c=>!c.tap).length}${P.mana.some(c=>c.down)?'・水晶 '+P.mana.filter(c=>c.down).length:''}）／墓地</span>${zoneHTML(pl,'mana',true)}${pileHTML(pl,'grave')}</div>`;
   const ex=['hyper','gr'].filter(z=>P[z].length||(P.src&&P.src[z].length));
   return `<div class="sub deckc"><span class="cap">${esc(P.name||'デッキ未設定')}（${PN[pl]}）／なんでも ${P.free.length}</span>${pileHTML(pl,'deck')}${zoneHTML(pl,'free',true)}${ex.length?`<div class="exp">${ex.map(z=>pileHTML(pl,z)).join('')}</div>`:''}</div>`;
 }
@@ -293,6 +307,8 @@ function render(){
   B.innerHTML=near('bottom');
   T.classList.toggle('active',S.turn>0&&S.active==='top');
   B.classList.toggle('active',S.turn>0&&S.active==='bottom');
+  $('#field').classList.toggle('stacking',!!stackMode);
+  if(stackMode){$('#info').textContent=stackMode==='top'?'重ねる先のカードをクリック → その上に置きます（Escで中止）':'入れる先のカードをクリック → その下に入れます（Escで中止）';$('#bUndo').disabled=!hist.length;return}
   $('#info').textContent=S.turn>0?`ターン${S.turn}：${PN[S.active]}（${S.p[S.active].name||'デッキ未設定'}）の手番`:'設定の手順1〜3でデッキを取り込み、ゲームを開始してください';
   $('#bUndo').disabled=!hist.length;
   $('#cHide').checked=OPT.hide;$('#cFlip').checked=OPT.flip;
@@ -306,10 +322,10 @@ document.addEventListener('error',e=>{
 function openMenu(ev,html,ctx){
   const m=$('#menu');m.innerHTML=html;m.style.display='block';menuCtx=ctx;
   const r=m.getBoundingClientRect();
-  let x=ev.clientX+8,y=ev.clientY+8;
-  if(x+r.width>innerWidth-4)x=innerWidth-r.width-4;
-  if(y+r.height>innerHeight-4)y=Math.max(4,ev.clientY-r.height-8);
-  m.style.left=Math.max(4,x)+'px';m.style.top=y+'px';
+  const gap=60;let x=ev.clientX<innerWidth/2?ev.clientX+gap:ev.clientX-gap-r.width;
+  if(x+r.width>innerWidth-4)x=innerWidth-r.width-4;if(x<4)x=4;
+  let y=ev.clientY-r.height/2;if(y+r.height>innerHeight-4)y=innerHeight-r.height-4;if(y<4)y=4;
+  m.style.left=x+'px';m.style.top=y+'px';
 }
 function closeMenu(){$('#menu').style.display='none';menuCtx=null}
 const btn=(act,label,arg='')=>`<button data-act="${act}" data-arg="${arg}">${label}</button>`;
@@ -317,13 +333,14 @@ const btn=(act,label,arg='')=>`<button data-act="${act}" data-arg="${arg}">${lab
 function cardMenu(ev,pl,zone,id){
   const[a,i]=locate(pl,zone,id);const c=a[i];if(!c)return;
   const hid=hidden(pl,zone,c);
-  let h=`<div class="t">${PN[pl]}の${ZN[zone]}${zone==='hand'&&pl==='top'&&OPT.hide?'（非公開）':''}</div><div class="g">`;
+  let h=`<div class="t">${PN[pl]}の${ZN[zone]}${zone==='hand'&&pl==='top'&&OPT.hide?'（非公開）':''}${c.down&&zone==='mana'?'・水晶マナ':''}${zone==='shield'?(c.down?'・裏向き':'・表向き'):''}</div><div class="g">`;
   if(!hid)h+=btn('detail','詳細');
+  if(c.down&&zone==='mana'&&!(pl==='top'&&OPT.hide))h+=btn('peek','中身を確認');
   if(zone==='battle'||zone==='mana'||zone==='field'||zone==='free')h+=btn('tap',c.tap?'アンタップ':'タップ');
-  if(zone!=='hand')h+=btn('flip',c.down?'表にする':'裏にする');
-  h+=btn('stack','重ねる（進化）');
-  if(c.under.length)h+=btn('unstack','重なりを外す');
-  h+=`</div><div class="t">移動先（${PN[pl]}）</div><div class="g">`;
+  if(zone!=='hand')h+=btn('flip',zone==='mana'?(c.down?'表向きに戻す':'裏向き（水晶）にする'):(c.down?'表向きにする':'裏向きにする'));
+  h+=`</div><div class="t">重ねる</div><div class="g">${btn('stack','別のカードの上に重ねる','top')}${btn('stack','別のカードの下に入れる','under')}`;
+  if(c.under.length)h+=btn('stackView',`重なりを見る・取り出す（${c.under.length+1}枚）`)+btn('unstack','重なりをバラす');
+  h+=`</div><div class="t">移動先（${PN[pl]}）${c.under.length?'：下のカードも一緒に移動':''}</div><div class="g">`;
   DEST.forEach(d=>{if(d!==zone)h+=btn('to',DN[d],d)});
   h+=`</div><div class="g">${btn('toOpp','相手のバトルへ')}${btn('close','閉じる')}</div>`;
   openMenu(ev,h,{type:'card',pl,zone,id});
@@ -331,7 +348,7 @@ function cardMenu(ev,pl,zone,id){
 function pileMenu(ev,pl,zone){
   const n=S.p[pl][zone].length;let h=`<div class="t">${PN[pl]}の${ZN[zone]}（${n}枚）</div><div class="g">`;
   if(zone==='deck'){
-    h+=btn('draw','ドロー')+btn('d2','シールドへ1枚','shield')+btn('d2','マナへ1枚','mana')+btn('d2','墓地へ1枚','grave')+btn('d2','表向きでバトルへ','battle');
+    h+=btn('draw','ドロー')+btn('d2','シールドへ1枚','shield')+btn('d2','マナへ1枚','mana')+btn('d2','水晶マナへ1枚','manaDown')+btn('d2','墓地へ1枚','grave')+btn('d2','表向きでバトルへ','battle');
     h+=`</div><div class="g"><span>上から</span><input type="number" id="mN" min="1" value="3"><span>枚を</span>${btn('peek','見る')}</div><div class="g">`;
     h+=btn('viewAll','すべて見る')+btn('shuf','シャッフル');
   }else if(zone==='gr'){
@@ -349,13 +366,15 @@ $('#menu').addEventListener('click',e=>{
   if(x.type==='card'){
     const[a,i]=locate(x.pl,x.zone,x.id);const c=a[i];if(!c){closeMenu();return}
     if(act==='detail'){showBig(c)}
+    else if(act==='peek'){showBig(c,true)}
+    else if(act==='stackView'){sel=null;closeMenu();render();openStack(x.pl,x.zone,x.id)}
     else if(act==='tap'){save();c.tap=!c.tap;closeMenu();sel=null;render()}
     else if(act==='flip'){save();c.down=!c.down;closeMenu();sel=null;render()}
     else if(act==='to'){move(x,x.pl,arg)}
     else if(act==='toOpp'){move(x,other(x.pl),'battle')}
-    else if(act==='stack'){stackMode=true;closeMenu();$('#info').textContent='重ねる先（バトルゾーンのカード）をクリックしてください';}
-    else if(act==='unstack'){save();const u=c.under;c.under=[];u.forEach(y=>{y.tap=false;y.under=[];y.down=false});
-      if(x.zone==='battle')a.splice(i+1,0,...u);else S.p[x.pl].battle.push(...u);sel=null;closeMenu();render()}
+    else if(act==='stack'){stackMode=arg;closeMenu();render()}
+    else if(act==='unstack'){save();const u=c.under;c.under=[];u.forEach(y=>{y.tap=false;y.under=[];if(x.zone==='battle'||x.zone==='field')y.down=false});
+      a.splice(i+1,0,...u);sel=null;closeMenu();render()}
   }else{
     const P=S.p[x.pl];
     if(act==='draw')fromDeck(x.pl,'hand',1);
@@ -369,18 +388,21 @@ $('#menu').addEventListener('click',e=>{
 function flash(t){const i=$('#info');i.textContent=t;clearTimeout(flash.t);flash.t=setTimeout(render,1600)}
 
 /* ---------- 盤面クリック ---------- */
-function stackOnto(pl,tid){
-  save();const c=take(sel.pl,sel.zone,sel.id);if(!c){hist.pop();return}
-  const[a,i]=locate(pl,'battle',tid);
-  if(i<0){put(c,sel.pl,sel.zone==='battle'?'battle':sel.zone);hist.pop();return}
-  const t=a[i];c.under=[t,...t.under,...c.under];t.under=[];t.tap=false;c.down=false;c.tap=false;a[i]=c;
-  sel=null;stackMode=false;render();
+function stackOp(mode,pl,zone,tid){
+  if(!sel||(sel.pl===pl&&sel.zone===zone&&sel.id===tid))return;
+  if(locate(pl,zone,tid)[1]<0)return;
+  save();const src0=sel.zone;const c=take(sel.pl,sel.zone,sel.id);if(!c){hist.pop();return}
+  const[a,i]=locate(pl,zone,tid);const t=a[i];
+  if(mode==='top'){c.under=[t,...t.under,...c.under];t.under=[];c.tap=t.tap;t.tap=false;c.down=false;a[i]=c}
+  else{const cs=[c,...c.under];c.under=[];cs.forEach(x=>{x.tap=false;x.under=[];if(src0!=='shield'&&src0!=='mana')x.down=false});t.under.push(...cs)}
+  sel=null;stackMode=false;closeMenu();render();if(view)renderView();
 }
 $('#field').addEventListener('click',e=>{
   const card=e.target.closest('.card'),pile=e.target.closest('.pile'),zone=e.target.closest('.zone');
   if(card){
     const pl=card.dataset.pl,z=card.dataset.zone,id=+card.dataset.id;
-    if(stackMode&&sel){if(z==='battle'&&id!==sel.id){stackOnto(pl,id);return}stackMode=false}
+    if(stackMode&&sel){if(STK.includes(z)&&id!==sel.id){stackOp(stackMode,pl,z,id);return}sel=null;stackMode=false;closeMenu();render();return}
+    if(!sel&&e.target.closest('.badge')){closeMenu();openStack(pl,z,id);return}
     if(sel&&!(sel.pl===pl&&sel.zone===z)){move(sel,pl,z);return}
     if(sel&&sel.id===id){sel=null;closeMenu();render();return}
     sel={pl,zone:z,id};render();cardMenu(e,pl,z,id);return;
@@ -422,9 +444,29 @@ $('#field').addEventListener('drop',e=>{
 $('#field').addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'))});
 
 /* ---------- 一覧モーダル ---------- */
-function openView(pl,zone,ids,title){view={pl,zone,ids,title,sel:null};renderView();$('#mView').classList.add('on')}
+function openView(pl,zone,ids,title){view={type:'zone',pl,zone,ids,title,sel:null};renderView();$('#mView').classList.add('on')}
+function openStack(pl,zone,id){view={type:'stack',pl,zone,id,sel:null};renderView();$('#mView').classList.add('on')}
+function getStack(){const[a,i]=locate(view.pl,view.zone,view.id);const t=a[i];return t?{a,i,t,list:[t,...t.under]}:null}
+function renderStack(){
+  const st=getStack();if(!st){closeView();return}
+  const{list}=st;
+  $('#vTitle').textContent=`${PN[view.pl]}の${ZN[view.zone]}の重なり（${list.length}枚）　左が一番上`;
+  $('#vGrid').innerHTML=list.map((c,k)=>`<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div class="card${c.down?' back':''}${view.sel===k?' sel':''}" data-k="${k}">${c.down?'':(c.img?`<img src="${esc(src(c.img))}" alt="" draggable="false">`:`<div class="dl">${esc(c.label)}</div>`)}</div><small>${k===0?'一番上':'下 '+k}${c.down?'・裏':'・表'}</small></div>`).join('');
+  let h='';
+  if(view.sel!=null&&list[view.sel]){
+    const c=list[view.sel];
+    h+='<span>選んだカードを：</span>'+btn('sFlip',c.down?'表向きにする':'裏向きにする');
+    if(view.sel>0)h+=btn('sTop','一番上にする');
+    if(!c.down)h+=btn('sBig','詳細');
+    else if(view.zone==='mana'&&!(view.pl==='top'&&OPT.hide))h+=btn('sPeek','中身を確認');
+    h+='</div><div class="row"><span>取り出して：</span>';
+    DEST.forEach(d=>{h+=btn('sOut',DN[d],d)});
+  }else h='<span>カードをクリックして選ぶと、表裏の切り替え・順番の変更・取り出しができます</span>';
+  $('#vActs').innerHTML=h;$('#vShuf').style.display='none';
+}
 function renderView(){
-  if(!view)return;const a=S.p[view.pl][view.zone];
+  if(!view)return;if(view.type==='stack'){renderStack();return}
+  const a=S.p[view.pl][view.zone];
   const list=view.ids?a.filter(c=>view.ids.includes(c.id)):a;
   $('#vTitle').textContent=`${view.title}（${list.length}枚）`+(view.zone==='deck'?'　左が上':'');
   $('#vGrid').innerHTML=list.length?list.map(c=>`<div class="card${view.sel===c.id?' sel':''}" data-id="${c.id}">${c.img?`<img src="${esc(src(c.img))}" alt="" draggable="false">`:`<div class="dl">${esc(c.label)}</div>`}${c.under.length?`<span class="badge">+${c.under.length}</span>`:''}</div>`).join(''):'<p>カードがありません</p>';
@@ -433,24 +475,44 @@ function renderView(){
     h+='<span>選択中のカードを：</span>'+btn('vBig','詳細');
     DEST.forEach(d=>{if(d!==view.zone)h+=btn('vTo',DN[d],d)});
     if(view.zone==='deck')h+=btn('vTo','山札の下','deckBottom');
+    h+='</div><div class="row"><span>重ねる：</span>'+btn('vStack','カードの上に重ねる…','top')+btn('vStack','カードの下に入れる…','under');
   }else h='<span>カードをクリックして選択すると移動できます</span>';
   $('#vActs').innerHTML=h;
   $('#vShuf').style.display=view.zone==='deck'||view.zone==='gr'?'':'none';
 }
-$('#vGrid').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const id=+c.dataset.id;view.sel=view.sel===id?null:id;renderView()});
+$('#vGrid').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c||!view)return;if(view.type==='stack'){const k=+c.dataset.k;view.sel=view.sel===k?null:k;renderView();return}const id=+c.dataset.id;view.sel=view.sel===id?null:id;renderView()});
 $('#vActs').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b||!view||!view.sel)return;
+  const b=e.target.closest('button');if(!b||!view)return;
+  if(view.type==='stack'){stackAct(b.dataset.act,b.dataset.arg);return}
+  if(!view.sel)return;
+  if(b.dataset.act==='vStack'){sel={pl:view.pl,zone:view.zone,id:view.sel};stackMode=b.dataset.arg;closeView();render();return}
   const from={pl:view.pl,zone:view.zone,id:view.sel};
   if(b.dataset.act==='vBig'){const[a,i]=locate(from.pl,from.zone,from.id);if(a[i])showBig(a[i]);return}
   view.sel=null;move(from,view.pl,b.dataset.arg);
 });
 $('#vShuf').addEventListener('click',()=>{save();shuffle(S.p[view.pl][view.zone]);closeView();render();flash('シャッフルしました')});
 function closeView(){view=null;$('#mView').classList.remove('on')}
+function stackAct(act,arg){
+  const st=getStack();if(!st||view.sel==null)return;const{a,i,t,list}=st,k=view.sel,c=list[k];if(!c)return;
+  if(act==='sBig'){showBig(c);return}
+  if(act==='sPeek'){showBig(c,true);return}
+  save();
+  if(act==='sFlip'){c.down=!c.down}
+  else if(act==='sTop'){const rest=list.filter((_,j)=>j!==k);rest.forEach(x=>x.under=[]);c.under=rest;c.tap=t.tap;rest.forEach(x=>x.tap=false);a[i]=c;view.id=c.id;view.sel=0}
+  else if(act==='sOut'){
+    if(k===0){const nt=t.under[0];if(nt){nt.under=t.under.slice(1);nt.tap=t.tap;a[i]=nt;view.id=nt.id}else a.splice(i,1)}
+    else t.under.splice(k-1,1);
+    c.under=[];put(c,view.pl,arg);view.sel=null;
+    const r=getStack();if(!r||!r.t.under.length){render();closeView();flash('重なりがなくなりました');return}
+  }
+  render();renderView();
+}
 
-function showBig(c){
+function showBig(c,reveal){
+  if(c.down&&!reveal)return;
   const im=c=>c.img?`<img src="${esc(bigSrc(c.img))}" alt="" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${esc(src(c.img))}'}">`:`<p>${esc(c.label)}</p>`;
   let h=im(c);
-  if(c.under.length)h+=`<p>下に重なっているカード（${c.under.length}枚）</p><div class="grid" style="--ch:100px;--cw:72px">${c.under.map(u=>`<div class="card">${u.img?`<img src="${esc(src(u.img))}" alt="">`:`<div class="dl">${esc(u.label)}</div>`}</div>`).join('')}</div>`;
+  if(c.under.length)h+=`<p>下に重なっているカード（${c.under.length}枚）</p><div class="grid" style="--ch:100px;--cw:72px">${c.under.map(u=>u.down?'<div class="card back"></div>':`<div class="card">${u.img?`<img src="${esc(src(u.img))}" alt="">`:`<div class="dl">${esc(u.label)}</div>`}</div>`).join('')}</div>`;
   $('#big').innerHTML=h;closeMenu();$('#mBig').classList.add('on');
 }
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{
