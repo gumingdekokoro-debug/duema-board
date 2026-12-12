@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>デュエマ 対戦盤面</title>
+<style>
+:root{--bg:#0e1a2b;--ink:#eef3fa;--line:#2c4466;--acc:#e8443a;--gold:#f0c040;--top:#24162c;--bot:#11263a;--vh:100vh;--ch:calc((var(--vh) - 38px)/2/3 - 26px);--cw:calc(var(--ch)*0.716)}
+@supports(height:100dvh){:root{--vh:100dvh}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);height:var(--vh)}
+#side{order:1;overflow-y:auto;background:#0a1525;border-right:1px solid var(--line);padding:12px 14px 24px}
+#play{order:2;display:flex;flex-direction:column;min-height:0;height:var(--vh)}
+@media (orientation:portrait){
+  html,body{overflow:auto;height:auto}
+  #app{display:flex;flex-direction:column;height:auto}
+  #play{order:1}
+  #side{order:2;border-right:0;border-top:2px solid var(--line)}
+}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{background:#22395a;border:1px solid #3d5d88;border-radius:6px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+button:hover{background:#2d4b75}
+button.pri{background:#b8322a;border-color:#e8443a}
+button:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="app">
+<main id="play">
+<style>
+#bar{height:38px;flex:none;display:flex;gap:6px;align-items:center;padding:0 8px;background:#08111d;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+#bar>*{flex:none}
+#info{margin-left:auto;padding-left:10px;font-size:13px;opacity:.9}
+</style>
+<div id="bar">
+  <button id="bEnd">ターン終了</button>
+  <button id="bUndo">元に戻す</button>
+  <span id="info">左（縦長画面では下）の設定でデッキを読み込んでください</span>
+</div>
+
+<style>
+#field{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.half.top.flip{transform:rotate(180deg)}
+.half{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));padding:3px 6px;gap:3px}
+.half.top{background:var(--top);border-bottom:2px solid #000}
+.half.bottom{background:var(--bot)}
+.half.active{box-shadow:inset 0 0 0 2px var(--gold)}
+.rw{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:4px;min-height:0}
+.zone{position:relative;display:flex;align-items:center;gap:4px;border:1px dashed #ffffff1c;border-radius:6px;padding:2px 4px 2px 52px;overflow-x:auto;overflow-y:hidden;min-height:0}
+.zone.battle{background:#ffffff08}
+.lab{position:absolute;left:3px;top:50%;transform:translateY(-50%);font-size:11px;opacity:.75;width:46px;text-align:center;line-height:1.25;pointer-events:none}
+.sub{position:relative;border:1px dashed #ffffff1c;border-radius:6px;padding:15px 3px 2px;display:flex;gap:3px;align-items:center;min-height:0;overflow:hidden}
+.sub>.cap{position:absolute;top:1px;left:5px;right:5px;font-size:10px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.sub .zone{border:0;padding:0;flex:1;height:100%}
+.sub.field .zone{background:#ffffff06}
+.sub .zone+.pile{flex:0 0 min(var(--cw),40%)}
+.sub.deckc>.pile{flex:0 0 min(var(--cw),38%)}
+.sub .zone.free{background:#ffffff0a;border-radius:5px;padding:0 2px}
+.free .slot+.slot{margin-left:calc(var(--cw)*-.72)}
+.free .slot.tap+.slot,.free .slot+.slot.tap{margin-left:calc(var(--cw)*-.5)}
+.exp{display:flex;flex-direction:column;gap:3px;height:100%;flex:0 0 min(calc(var(--cw)*.55),22%)}
+.exp .pile{flex:1 1 0;max-height:none;aspect-ratio:auto;width:100%}
+.zone.target,.pile.target{outline:2px solid var(--gold)}
+.pile{position:relative;flex:0 1 var(--cw);max-height:var(--ch);aspect-ratio:.716;border-radius:5px;cursor:pointer;background:#1b2a40 center/cover;overflow:hidden}
+.pile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.pile.empty{border:1px dashed #5a6f90;background:transparent}
+.pile .pl{position:absolute;top:0;left:0;right:0;text-align:center;font-size:10px;background:#000a;pointer-events:none;white-space:nowrap;overflow:hidden}
+.pile .cnt{position:absolute;bottom:2px;right:2px;background:#000c;padding:0 5px;border-radius:8px;font-size:12px;pointer-events:none}
+.slot{flex:none;height:var(--ch);width:var(--cw);display:flex;align-items:center;justify-content:center;position:relative;transition:width .15s}
+.slot.tap{width:var(--ch)}
+.mana .slot+.slot{margin-left:calc(var(--cw)*-.72)}
+.mana .slot.tap+.slot,.mana .slot+.slot.tap{margin-left:calc(var(--cw)*-.5)}
+.card{width:var(--cw);height:var(--ch);border-radius:5px;overflow:hidden;background:#3a4558;position:relative;cursor:pointer;box-shadow:0 1px 3px #000a;transition:transform .15s;flex:none}
+.slot.tap .card{transform:rotate(90deg)}
+.card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.back{background:radial-gradient(circle at 50% 50%,#f6d36b 0 8%,#c0392b 9% 16%,#1d2f6b 17% 28%,#3557b8 29% 62%,#24408f 63%)!important;border:2px solid #0d1a40}
+.card.sel{outline:3px solid var(--acc);outline-offset:1px;z-index:2}
+.badge{position:absolute;top:2px;right:2px;background:var(--gold);color:#000;font-size:11px;padding:0 4px;border-radius:6px;pointer-events:none}
+.dl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;padding:3px;background:#4a5568;pointer-events:none}
+.hint{font-size:11px;opacity:.5;padding-left:4px}
+@media(max-width:700px){
+  .zone{padding-left:36px}
+  .lab{width:32px;font-size:10px}
+  .rw{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
+}
+</style>
+<div id="field">
+  <div class="half top" id="h-top"></div>
+  <div class="half bottom" id="h-bottom"></div>
+</div>
+</main>
+
+<style>
+#menu{position:fixed;z-index:60;background:#0b1626;border:1px solid #4a6a99;border-radius:8px;padding:6px;display:none;width:250px;box-shadow:0 6px 20px #000a}
+#menu .t{font-size:12px;opacity:.8;margin:0 2px 5px}
+#menu .g{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+#menu button{padding:3px 8px;font-size:13px}
+#menu input{width:52px;background:#16263d;border:1px solid #3d5d88;border-radius:5px;padding:2px 4px}
+.modal{position:fixed;inset:0;background:#000b;z-index:50;display:none;align-items:center;justify-content:center;padding:10px}
+.modal.on{display:flex}
+.box{background:#0f1d31;border:1px solid #4a6a99;border-radius:10px;max-width:980px;width:100%;max-height:94%;overflow:auto;padding:14px 16px}
+.box h2{margin:0 0 10px;font-size:18px}
+.box h3{margin:14px 0 6px;font-size:15px}
+.box p{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.grid{display:flex;flex-wrap:wrap;gap:6px;--ch:140px;--cw:100px}
+.grid .card.sel{outline-offset:2px}
+.acts{position:sticky;bottom:-14px;background:#0f1d31;padding:8px 0;border-top:1px solid var(--line);margin-top:10px}
+textarea{width:100%;min-height:70px;background:#16263d;border:1px solid #3d5d88;border-radius:6px;padding:6px;font-size:12px;-webkit-user-select:text;user-select:text}
+select{background:#16263d;border:1px solid #3d5d88;border-radius:6px;padding:3px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.pbox{border:1px solid var(--line);border-radius:8px;padding:10px}
+.msg{font-size:12px;color:#9fd3a8;min-height:1.2em}
+.msg.err{color:#ff9b8f}
+#big img{max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:10px}
+.bm{display:inline-block;padding:6px 12px;background:#2f6b3a;border:1px solid #4caf62;border-radius:6px;color:#fff;text-decoration:none}
+code{background:#16263d;padding:1px 4px;border-radius:4px}
+ol{padding-left:20px;margin:6px 0}
+</style>
+<div id="menu"></div>
+
+<div class="modal" id="mView"><div class="box">
+  <h2 id="vTitle"></h2>
+  <div class="grid" id="vGrid"></div>
+  <div class="acts">
+    <div class="row" id="vActs"></div>
+    <div class="row"><button id="vShuf">シャッフルして閉じる</button><button data-close>閉じる</button></div>
+  </div>
+</div></div>
+
+<div class="modal" id="mBig"><div class="box" style="max-width:520px">
+  <div id="big"></div>
+  <div class="row" style="justify-content:flex-end"><button data-close>閉じる</button></div>
+</div></div>
+
+<aside id="side">
+<style>
+#side h2{font-size:17px;margin:4px 0 10px}
+#side h3{font-size:14px;margin:16px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+#side p,#side li{font-size:13px}
+#side label{display:flex;align-items:center;gap:6px;margin:6px 0}
+#side input[type=checkbox]{width:18px;height:18px}
+.pbox{margin-top:8px}
+details summary{cursor:pointer;font-weight:600;font-size:14px;margin:6px 0}
+</style>
+  <h2>設定</h2>
+  <div class="row">先攻：<select id="sFirst"><option value="bottom">下側</option><option value="top">上側</option><option value="rand">ランダム</option></select>
+  <button id="bStart" class="pri">ゲーム開始</button></div>
+  <label><input type="checkbox" id="cHide" checked>上側（相手）の手札を隠す</label>
+  <label><input type="checkbox" id="cFlip">上側（相手）を上下反転する</label>
+  <h3>デッキ</h3>
+  <div class="pbox" data-p="bottom"></div>
+  <div class="pbox" data-p="top"></div>
+  <h3>ガチまとめからデッキデータを取得する方法</h3>
+  <ol>
+    <li>緑のボタン「デッキ取得」を、ブラウザのブックマークバーへドラッグして登録します（ドラッグできない場合は、下のコードをコピーし、URL欄にそのコードを入れたブックマークを手動で作成します）。</li>
+    <li>ガチまとめのデッキ詳細ページ（<code>gachi-matome.com/deckrecipe-detail-dm/?tcgrevo_deck_maker_deck_id=…</code>）を開き、カード画像が表示されるまで待ちます。</li>
+    <li>登録したブックマークをクリックすると、デッキデータがクリップボードにコピーされます。</li>
+    <li>上の入力欄に貼り付けて「読み込む」を押します。読み込んだデッキはこのブラウザに保存され、次回は一覧から選べます。</li>
+  </ol>
+  <div class="row"><a class="bm" id="bmLink" href="#">デッキ取得</a><button id="bCopyBm">コードをコピー</button><span class="msg" id="bmMsg"></span></div>
+  <textarea id="bmCode" readonly></textarea>
+  <h3>使い方</h3>
+  <details><summary>操作方法を表示</summary>
+  <ol>
+    <li>操作画面の下半分が自分、上半分が相手の盤面です。両方とも操作できます。各段は3:1で「バトル｜フィールド」「シールド｜マナ・墓地」「手札｜山札・なんでもゾーン」です。なんでもゾーンはどんなカードでも自由に置ける場所です（超次元・GRを使うデッキでは、その横に小さく超次元・GRの束が出ます）。</li>
+    <li>カードをクリックすると赤枠で選択され、メニューが出ます。メニューの行き先ボタン、または移動させたいゾーン（空いている場所でも可）をクリックすると移動します。相手側のゾーンをクリックすれば相手側へ移動します。</li>
+    <li>パソコンではカードをドラッグして、ゾーンや山札・墓地などの束へ落としても移動できます。</li>
+    <li>山札・墓地・超次元・GRの束をクリックすると、それぞれのメニュー（ドロー、上からN枚を見る、GR召喚など）が出ます。</li>
+    <li>進化：進化させるカードを選び「重ねる（進化）」を押してから、バトルゾーンの進化元をクリックします。右上の「+数字」が下に重なっている枚数です。重なったカードを移動すると下のカードも同じ場所へ移動します。</li>
+    <li>「ターン終了」で手番が交代し、次の手番のプレイヤーのカードがアンタップされ、1枚ドローします（先攻1ターン目はドローしません）。</li>
+    <li>「上側の手札を隠す」をオンにすると、上側の手札は裏向きで表示され、詳細表示もできなくなります。操作はそのまま可能です。</li>
+    <li>「上側を上下反転する」をオンにすると、相手側の盤面が180度回転し、向かい側に座った人から正しい向きで見える表示になります。</li>
+    <li>操作を間違えたら「元に戻す」（Ctrl+Z）で1手ずつ戻せます。Escで選択を解除します。</li>
+  </ol>
+  <p>カード効果の処理やルール判定は自動では行いません（手動で動かす盤面ツールです）。</p>
+  </details>
+</aside>
+</div>
+
+<script>
+{
+const IMG='https://storage.googleapis.com/ka-nabell-card-images/img/';
+const ZN={deck:'山札',hand:'手札',shield:'シールド',mana:'マナ',battle:'バトル',field:'フィールド',free:'なんでも',grave:'墓地',hyper:'超次元',gr:'GR'};
+const DEST=['hand','battle','field','mana','free','shield','grave','deckTop','deckBottom','hyper','gr'];
+const DN={hand:'手札',battle:'バトル',field:'フィールド',free:'なんでもゾーン',mana:'マナ',shield:'シールド',grave:'墓地',deckTop:'山札の上',deckBottom:'山札の下',hyper:'超次元',gr:'GR'};
+const PN={top:'上側',bottom:'下側'};
+const LS='duemaBoard.decks.v1';
+let uid=1;
+const newP=()=>({name:'',src:null,deck:[],hand:[],shield:[],mana:[],battle:[],field:[],free:[],grave:[],hyper:[],gr:[]});
+let S={p:{top:newP(),bottom:newP()},turn:0,active:'bottom'};
+const LSO='duemaBoard.opt.v1';
+let OPT={hide:true,flip:false};
+try{Object.assign(OPT,JSON.parse(localStorage.getItem(LSO)||'{}'))}catch(_){}
+const saveOpt=()=>{try{localStorage.setItem(LSO,JSON.stringify(OPT))}catch(_){}};
+let hist=[],sel=null,stackMode=false,menuCtx=null,view=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mk=(img,label)=>({id:uid++,img:img||'',label:label||'',down:false,tap:false,under:[]});
+const src=p=>!p?'':(/^https?:/.test(p)?p:IMG+p.replace(/^\/+/,''));
+const bigSrc=p=>src(p).replace('/img/s/card/','/img/card/');
+const other=pl=>pl==='top'?'bottom':'top';
+
+function save(){hist.push(JSON.stringify(S));if(hist.length>100)hist.shift()}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());sel=null;stackMode=false;closeMenu();render();if(view)renderView()}
+function locate(pl,zone,id){const a=S.p[pl][zone];return[a,a.findIndex(c=>c.id===id)]}
+function take(pl,zone,id){const[a,i]=locate(pl,zone,id);return i<0?null:a.splice(i,1)[0]}
+function put(c,pl,dest){
+  const P=S.p[pl];
+  if(dest==='battle'){c.down=false;c.tap=false;P.battle.push(c);return}
+  const cs=[c,...c.under];
+  cs.forEach(x=>{x.tap=false;x.under=[];x.down=dest==='shield'||dest==='deckTop'||dest==='deckBottom'});
+  if(dest==='deckTop')P.deck.unshift(...cs);
+  else if(dest==='deckBottom')P.deck.push(...cs);
+  else P[dest].push(...cs);
+}
+function move(from,pl,dest){
+  save();const c=take(from.pl,from.zone,from.id);
+  if(!c){hist.pop();return}
+  put(c,pl,dest);sel=null;stackMode=false;closeMenu();render();if(view)renderView();
+}
+function fromDeck(pl,dest,n){
+  save();const P=S.p[pl];let k=0;
+  for(let i=0;i<n;i++){const c=P.deck.shift();if(!c)break;put(c,pl,dest);k++}
+  if(!k)hist.pop();closeMenu();render();
+}
+const hidden=(pl,zone,c)=>zone==='hand'?(pl==='top'&&OPT.hide):c.down;
+
+/* ---------- 描画 ---------- */
+function cardHTML(pl,zone,c){
+  const back=hidden(pl,zone,c);
+  const inner=back?'':(c.img?`<img src="${esc(src(c.img))}" alt="" loading="lazy" draggable="false">`:`<div class="dl">${esc(c.label)}</div>`);
+  return `<div class="slot${c.tap?' tap':''}"><div class="card${back?' back':''}${sel&&sel.id===c.id?' sel':''}" draggable="true" data-pl="${pl}" data-zone="${zone}" data-id="${c.id}">${inner}${c.under.length?`<span class="badge">+${c.under.length}</span>`:''}</div></div>`;
+}
+function zoneHTML(pl,zone,bare){
+  const a=S.p[pl][zone];
+  return `<div class="zone ${zone}" data-pl="${pl}" data-zone="${zone}">${bare?'':`<span class="lab">${ZN[zone]}<br>${a.length}</span>`}${a.map(c=>cardHTML(pl,zone,c)).join('')}${!a.length&&zone==='battle'?'<span class="hint">ここへ出す</span>':''}</div>`;
+}
+function pileHTML(pl,zone){
+  const a=S.p[pl][zone];let cls='pile',inner='';
+  if(!a.length)cls+=' empty';
+  else if(zone==='grave'){const t=a[a.length-1];inner=t.img?`<img src="${esc(src(t.img))}" alt="" draggable="false">`:`<div class="dl">${esc(t.label)}</div>`}
+  else cls+=' back';
+  return `<div class="${cls}" data-pl="${pl}" data-zone="${zone}">${inner}<span class="pl">${ZN[zone]}</span><span class="cnt">${a.length}</span></div>`;
+}
+function subHTML(pl,kind){
+  const P=S.p[pl];
+  if(kind==='field')return `<div class="sub field"><span class="cap">フィールド ${P.field.length}</span>${zoneHTML(pl,'field',true)}</div>`;
+  if(kind==='mana')return `<div class="sub"><span class="cap">マナ ${P.mana.length}（未タップ ${P.mana.filter(c=>!c.tap).length}）／墓地</span>${zoneHTML(pl,'mana',true)}${pileHTML(pl,'grave')}</div>`;
+  const ex=['hyper','gr'].filter(z=>P[z].length||(P.src&&P.src[z].length));
+  return `<div class="sub deckc"><span class="cap">${esc(P.name||'デッキ未設定')}（${PN[pl]}）／なんでも ${P.free.length}</span>${pileHTML(pl,'deck')}${zoneHTML(pl,'free',true)}${ex.length?`<div class="exp">${ex.map(z=>pileHTML(pl,z)).join('')}</div>`:''}</div>`;
+}
+const rowHTML=(pl,z,k)=>`<div class="rw">${zoneHTML(pl,z)}${subHTML(pl,k)}</div>`;
+function render(){
+  const T=$('#h-top'),B=$('#h-bottom');
+  const near=pl=>rowHTML(pl,'battle','field')+rowHTML(pl,'shield','mana')+rowHTML(pl,'hand','deck');
+  const far=pl=>rowHTML(pl,'hand','deck')+rowHTML(pl,'shield','mana')+rowHTML(pl,'battle','field');
+  T.innerHTML=OPT.flip?near('top'):far('top');
+  T.classList.toggle('flip',OPT.flip);
+  B.innerHTML=near('bottom');
+  T.classList.toggle('active',S.turn>0&&S.active==='top');
+  B.classList.toggle('active',S.turn>0&&S.active==='bottom');
+  $('#info').textContent=S.turn>0?`ターン${S.turn}：${PN[S.active]}（${S.p[S.active].name||'デッキ未設定'}）の手番`:'設定画面でデッキを読み込み、ゲーム開始を押してください';
+  $('#bUndo').disabled=!hist.length;
+  $('#cHide').checked=OPT.hide;$('#cFlip').checked=OPT.flip;
+}
+document.addEventListener('error',e=>{
+  const t=e.target;
+  if(t.tagName==='IMG'&&(t.closest('.card')||t.closest('.pile'))&&!t.dataset.f){t.dataset.f=1;const d=document.createElement('div');d.className='dl';d.textContent='画像を読み込めません';t.replaceWith(d)}
+},true);
+
+/* ---------- メニュー ---------- */
+function openMenu(ev,html,ctx){
+  const m=$('#menu');m.innerHTML=html;m.style.display='block';menuCtx=ctx;
+  const r=m.getBoundingClientRect();
+  let x=ev.clientX+8,y=ev.clientY+8;
+  if(x+r.width>innerWidth-4)x=innerWidth-r.width-4;
+  if(y+r.height>innerHeight-4)y=Math.max(4,ev.clientY-r.height-8);
+  m.style.left=Math.max(4,x)+'px';m.style.top=y+'px';
+}
+function closeMenu(){$('#menu').style.display='none';menuCtx=null}
+const btn=(act,label,arg='')=>`<button data-act="${act}" data-arg="${arg}">${label}</button>`;
+
+function cardMenu(ev,pl,zone,id){
+  const[a,i]=locate(pl,zone,id);const c=a[i];if(!c)return;
+  const hid=hidden(pl,zone,c);
+  let h=`<div class="t">${PN[pl]}の${ZN[zone]}${zone==='hand'&&pl==='top'&&OPT.hide?'（非公開）':''}</div><div class="g">`;
+  if(!hid)h+=btn('detail','詳細');
+  if(zone==='battle'||zone==='mana'||zone==='field'||zone==='free')h+=btn('tap',c.tap?'アンタップ':'タップ');
+  if(zone!=='hand')h+=btn('flip',c.down?'表にする':'裏にする');
+  h+=btn('stack','重ねる（進化）');
+  if(c.under.length)h+=btn('unstack','重なりを外す');
+  h+=`</div><div class="t">移動先（${PN[pl]}）</div><div class="g">`;
+  DEST.forEach(d=>{if(d!==zone)h+=btn('to',DN[d],d)});
+  h+=`</div><div class="g">${btn('toOpp','相手のバトルへ')}${btn('close','閉じる')}</div>`;
+  openMenu(ev,h,{type:'card',pl,zone,id});
+}
+function pileMenu(ev,pl,zone){
+  const n=S.p[pl][zone].length;let h=`<div class="t">${PN[pl]}の${ZN[zone]}（${n}枚）</div><div class="g">`;
+  if(zone==='deck'){
+    h+=btn('draw','ドロー')+btn('d2','シールドへ1枚','shield')+btn('d2','マナへ1枚','mana')+btn('d2','墓地へ1枚','grave')+btn('d2','表向きでバトルへ','battle');
+    h+=`</div><div class="g"><span>上から</span><input type="number" id="mN" min="1" value="3"><span>枚を</span>${btn('peek','見る')}</div><div class="g">`;
+    h+=btn('viewAll','すべて見る')+btn('shuf','シャッフル');
+  }else if(zone==='gr'){
+    h+=btn('grSummon','GR召喚')+btn('viewAll','見る')+btn('shuf','シャッフル');
+  }else{
+    h+=btn('viewAll','見る');
+  }
+  h+=btn('close','閉じる')+'</div>';
+  openMenu(ev,h,{type:'pile',pl,zone});
+}
+$('#menu').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!menuCtx)return;
+  const{act,arg}=b.dataset,x=menuCtx;
+  if(act==='close'){sel=null;stackMode=false;closeMenu();render();return}
+  if(x.type==='card'){
+    const[a,i]=locate(x.pl,x.zone,x.id);const c=a[i];if(!c){closeMenu();return}
+    if(act==='detail'){showBig(c)}
+    else if(act==='tap'){save();c.tap=!c.tap;closeMenu();sel=null;render()}
+    else if(act==='flip'){save();c.down=!c.down;closeMenu();sel=null;render()}
+    else if(act==='to'){move(x,x.pl,arg)}
+    else if(act==='toOpp'){move(x,other(x.pl),'battle')}
+    else if(act==='stack'){stackMode=true;closeMenu();$('#info').textContent='重ねる先（バトルゾーンのカード）をクリックしてください';}
+    else if(act==='unstack'){save();const u=c.under;c.under=[];u.forEach(y=>{y.tap=false;y.under=[];y.down=false});
+      if(x.zone==='battle')a.splice(i+1,0,...u);else S.p[x.pl].battle.push(...u);sel=null;closeMenu();render()}
+  }else{
+    const P=S.p[x.pl];
+    if(act==='draw')fromDeck(x.pl,'hand',1);
+    else if(act==='d2')fromDeck(x.pl,arg,1);
+    else if(act==='peek'){const n=Math.max(1,parseInt($('#mN').value,10)||1);closeMenu();openView(x.pl,'deck',P.deck.slice(0,n).map(c=>c.id),`${PN[x.pl]}の山札 上から${n}枚`)}
+    else if(act==='viewAll'){closeMenu();openView(x.pl,x.zone,null,`${PN[x.pl]}の${ZN[x.zone]}`)}
+    else if(act==='shuf'){save();shuffle(P[x.zone]);closeMenu();render();flash(`${PN[x.pl]}の${ZN[x.zone]}をシャッフルしました`)}
+    else if(act==='grSummon'){if(!P.gr.length){closeMenu();return}save();put(P.gr.shift(),x.pl,'battle');closeMenu();render()}
+  }
+});
+function flash(t){const i=$('#info');i.textContent=t;clearTimeout(flash.t);flash.t=setTimeout(render,1600)}
+
+/* ---------- 盤面クリック ---------- */
+function stackOnto(pl,tid){
+  save();const c=take(sel.pl,sel.zone,sel.id);if(!c){hist.pop();return}
+  const[a,i]=locate(pl,'battle',tid);
+  if(i<0){put(c,sel.pl,sel.zone==='battle'?'battle':sel.zone);hist.pop();return}
+  const t=a[i];c.under=[t,...t.under,...c.under];t.under=[];t.tap=false;c.down=false;c.tap=false;a[i]=c;
+  sel=null;stackMode=false;render();
+}
+$('#field').addEventListener('click',e=>{
+  const card=e.target.closest('.card'),pile=e.target.closest('.pile'),zone=e.target.closest('.zone');
+  if(card){
+    const pl=card.dataset.pl,z=card.dataset.zone,id=+card.dataset.id;
+    if(stackMode&&sel){if(z==='battle'&&id!==sel.id){stackOnto(pl,id);return}stackMode=false}
+    if(sel&&!(sel.pl===pl&&sel.zone===z)){move(sel,pl,z);return}
+    if(sel&&sel.id===id){sel=null;closeMenu();render();return}
+    sel={pl,zone:z,id};render();cardMenu(e,pl,z,id);return;
+  }
+  if(pile){
+    const pl=pile.dataset.pl,z=pile.dataset.zone;
+    if(sel){move(sel,pl,z==='deck'?'deckTop':z);return}
+    pileMenu(e,pl,z);return;
+  }
+  if(zone){
+    const pl=zone.dataset.pl,z=zone.dataset.zone;
+    if(sel&&!(sel.pl===pl&&sel.zone===z)){move(sel,pl,z);return}
+  }
+  if(sel||stackMode){sel=null;stackMode=false;closeMenu();render()}
+});
+document.addEventListener('click',e=>{if(menuCtx&&!e.composedPath().some(n=>n.id==='menu'||n.id==='field'))closeMenu()});
+
+/* ドラッグ（パソコン向け） */
+let drag=null;
+$('#field').addEventListener('dragstart',e=>{
+  const c=e.target.closest('.card');if(!c){e.preventDefault();return}
+  drag={pl:c.dataset.pl,zone:c.dataset.zone,id:+c.dataset.id};closeMenu();
+  e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','card')}catch(_){}
+});
+const dropTarget=e=>e.target.closest('.pile')||e.target.closest('.zone');
+$('#field').addEventListener('dragover',e=>{
+  if(!drag)return;const t=dropTarget(e);if(!t)return;e.preventDefault();
+  document.querySelectorAll('.target').forEach(x=>x!==t&&x.classList.remove('target'));t.classList.add('target');
+});
+$('#field').addEventListener('dragleave',e=>{const t=dropTarget(e);if(t&&!t.contains(e.relatedTarget))t.classList.remove('target')});
+$('#field').addEventListener('drop',e=>{
+  if(!drag)return;e.preventDefault();const t=dropTarget(e);const d=drag;drag=null;
+  document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'));
+  if(!t)return;const pl=t.dataset.pl,z=t.dataset.zone;
+  const dest=t.classList.contains('pile')&&z==='deck'?'deckTop':z;
+  if(d.pl===pl&&d.zone===z)return;
+  move(d,pl,dest);
+});
+$('#field').addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'))});
+
+/* ---------- 一覧モーダル ---------- */
+function openView(pl,zone,ids,title){view={pl,zone,ids,title,sel:null};renderView();$('#mView').classList.add('on')}
+function renderView(){
+  if(!view)return;const a=S.p[view.pl][view.zone];
+  const list=view.ids?a.filter(c=>view.ids.includes(c.id)):a;
+  $('#vTitle').textContent=`${view.title}（${list.length}枚）`+(view.zone==='deck'?'　左が上':'');
+  $('#vGrid').innerHTML=list.length?list.map(c=>`<div class="card${view.sel===c.id?' sel':''}" data-id="${c.id}">${c.img?`<img src="${esc(src(c.img))}" alt="" draggable="false">`:`<div class="dl">${esc(c.label)}</div>`}${c.under.length?`<span class="badge">+${c.under.length}</span>`:''}</div>`).join(''):'<p>カードがありません</p>';
+  let h='';
+  if(view.sel&&list.some(c=>c.id===view.sel)){
+    h+='<span>選択中のカードを：</span>'+btn('vBig','詳細');
+    DEST.forEach(d=>{if(d!==view.zone)h+=btn('vTo',DN[d],d)});
+    if(view.zone==='deck')h+=btn('vTo','山札の下','deckBottom');
+  }else h='<span>カードをクリックして選択すると移動できます</span>';
+  $('#vActs').innerHTML=h;
+  $('#vShuf').style.display=view.zone==='deck'||view.zone==='gr'?'':'none';
+}
+$('#vGrid').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const id=+c.dataset.id;view.sel=view.sel===id?null:id;renderView()});
+$('#vActs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!view||!view.sel)return;
+  const from={pl:view.pl,zone:view.zone,id:view.sel};
+  if(b.dataset.act==='vBig'){const[a,i]=locate(from.pl,from.zone,from.id);if(a[i])showBig(a[i]);return}
+  view.sel=null;move(from,view.pl,b.dataset.arg);
+});
+$('#vShuf').addEventListener('click',()=>{save();shuffle(S.p[view.pl][view.zone]);closeView();render();flash('シャッフルしました')});
+function closeView(){view=null;$('#mView').classList.remove('on')}
+
+function showBig(c){
+  const im=c=>c.img?`<img src="${esc(bigSrc(c.img))}" alt="" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${esc(src(c.img))}'}">`:`<p>${esc(c.label)}</p>`;
+  let h=im(c);
+  if(c.under.length)h+=`<p>下に重なっているカード（${c.under.length}枚）</p><div class="grid" style="--ch:100px;--cw:72px">${c.under.map(u=>`<div class="card">${u.img?`<img src="${esc(src(u.img))}" alt="">`:`<div class="dl">${esc(u.label)}</div>`}</div>`).join('')}</div>`;
+  $('#big').innerHTML=h;closeMenu();$('#mBig').classList.add('on');
+}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{
+  if(e.target===m||e.target.closest('[data-close]')){m.classList.remove('on');if(m.id==='mView')view=null}
+}));
+
+/* ---------- ゲーム進行 ---------- */
+function startGame(first){
+  save();
+  ['top','bottom'].forEach(pl=>{
+    const old=S.p[pl],P=newP();P.name=old.name;P.src=old.src;
+    if(P.src){
+      P.deck=shuffle(P.src.main.map(s=>mk(s.img,s.label)));
+      P.hyper=P.src.hyper.map(s=>mk(s.img,s.label));
+      P.gr=shuffle(P.src.gr.map(s=>mk(s.img,s.label)));
+      P.gr.forEach(c=>c.down=true);
+      for(let i=0;i<5&&P.deck.length;i++){const c=P.deck.shift();c.down=true;P.shield.push(c)}
+      for(let i=0;i<5&&P.deck.length;i++){const c=P.deck.shift();c.down=false;P.hand.push(c)}
+    }
+    S.p[pl]=P;
+  });
+  S.turn=1;S.active=first==='rand'?(Math.random()<.5?'top':'bottom'):first;
+  sel=null;stackMode=false;closeMenu();render();flash(`ゲーム開始：${PN[S.active]}が先攻です`);
+}
+function endTurn(){
+  if(!S.turn)return;save();
+  S.active=other(S.active);S.turn++;
+  const P=S.p[S.active];[...P.battle,...P.mana].forEach(c=>{c.tap=false;c.under.forEach(u=>u.tap=false)});
+  const c=P.deck.shift();if(c)put(c,S.active,'hand');
+  sel=null;stackMode=false;closeMenu();render();
+}
+
+/* ---------- デッキ読み込み ---------- */
+function loadSaved(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(_){return[]}}
+function storeSaved(l){try{localStorage.setItem(LS,JSON.stringify(l))}catch(_){}}
+function parseDeck(text){
+  let o;try{o=JSON.parse(text.trim())}catch(_){throw new Error('データの形式が正しくありません（ブックマークレットでコピーした文字列をそのまま貼り付けてください）')}
+  if(!o||typeof o!=='object'||!o.zones)throw new Error('デッキデータではありません');
+  const z=o.zones,conv=a=>(Array.isArray(a)?a:[]).map(s=>({img:String(s),label:''}));
+  const d={name:String(o.name||'無名のデッキ').slice(0,60),main:conv(z.main),hyper:conv(z.chojigen),gr:conv(z.gr)};
+  if(!d.main.length)throw new Error('メインデッキのカードが含まれていません');
+  const unk=Object.keys(z).filter(k=>!['main','chojigen','gr'].includes(k));
+  return{d,unk};
+}
+function applyDeck(pl,d){S.p[pl].name=d.name;S.p[pl].src={main:d.main,hyper:d.hyper,gr:d.gr};render();buildSetup()}
+function dummyDeck(){
+  const m=[];for(let i=1;i<=40;i++)m.push({img:'',label:'ダミー'+i});
+  const h=[];for(let i=1;i<=4;i++)h.push({img:'',label:'超次元'+i});
+  return{name:'テスト用ダミー',main:m,hyper:h,gr:[]};
+}
+function buildSetup(){
+  const saved=loadSaved();
+  document.querySelectorAll('.pbox').forEach(box=>{
+    const pl=box.dataset.p,P=S.p[pl];
+    const keepTa=box.querySelector('textarea')?.value||'';
+    box.innerHTML=`<b>${pl==='bottom'?'下側（自分）':'上側（相手）'}</b>
+      <p>現在のデッキ：<b>${esc(P.name||'未設定')}</b>${P.src?`（メイン${P.src.main.length}／超次元${P.src.hyper.length}／GR${P.src.gr.length}）`:''}</p>
+      <textarea placeholder="ブックマークレットでコピーしたデッキデータを貼り付け"></textarea>
+      <div class="row"><button data-a="load">貼り付けたデータを読み込む</button></div>
+      <div class="row"><select data-a="sel">${saved.length?saved.map((s,i)=>`<option value="${i}">${esc(s.name)}（${s.main.length}枚）</option>`).join(''):'<option value="">保存済みデッキなし</option>'}</select>
+      <button data-a="use"${saved.length?'':' disabled'}>使う</button><button data-a="del"${saved.length?'':' disabled'}>削除</button></div>
+      <div class="row"><button data-a="dummy">テスト用ダミーデッキ</button></div>
+      <div class="msg"></div>`;
+    box.querySelector('textarea').value=keepTa;
+  });
+}
+$('#side').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const box=b.closest('.pbox'),pl=box.dataset.p,msg=()=>box.querySelector('.msg');
+  const say=(t,err)=>{const m=msg();m.textContent=t;m.classList.toggle('err',!!err)};
+  const a=b.dataset.a;
+  if(a==='load'){
+    try{const{d,unk}=parseDeck(box.querySelector('textarea').value);
+      const l=loadSaved().filter(s=>!(s.name===d.name&&s.main.length===d.main.length&&s.main[0]?.img===d.main[0]?.img));l.unshift(d);storeSaved(l.slice(0,50));
+      box.querySelector('textarea').value='';applyDeck(pl,d);
+      const t=`「${d.name}」を読み込みました`+(unk.length?`（未対応の区分 ${unk.join('、')} は除外しました）`:'');
+      document.querySelector(`.pbox[data-p="${pl}"] .msg`).textContent=t;
+    }catch(err){say(err.message,true)}
+  }else if(a==='use'){const l=loadSaved(),i=+box.querySelector('select').value;if(l[i]){applyDeck(pl,l[i]);document.querySelector(`.pbox[data-p="${pl}"] .msg`).textContent=`「${l[i].name}」を設定しました`}}
+  else if(a==='del'){const l=loadSaved(),i=+box.querySelector('select').value;if(l[i]){l.splice(i,1);storeSaved(l);buildSetup()}}
+  else if(a==='dummy'){applyDeck(pl,dummyDeck());document.querySelector(`.pbox[data-p="${pl}"] .msg`).textContent='ダミーデッキを設定しました'}
+});
+
+/* ブックマークレット */
+const BM=`javascript:(()=>{const id=new URLSearchParams(location.search).get('tcgrevo_deck_maker_deck_id');if(!id){alert('ガチまとめのデッキ詳細ページで実行してください');return}const P='${IMG}';const o={v:1,name:document.title.replace(/^デュエルマスターズ\\s*/,'').replace(/\\s*デッキレシピ詳細.*$/,''),zones:{}};const seen={};document.querySelectorAll('img[data-card-key]').forEach(i=>{const k=i.dataset.cardKey||'';if(!k.endsWith('-'+id)||seen[k])return;seen[k]=1;const z=k.slice(0,k.length-id.length-1).replace(/_\\d+$/,'');let s=i.getAttribute('src')||'';if(s.indexOf(P)===0)s=s.slice(P.length);(o.zones[z]=o.zones[z]||[]).push(s)});const n=Object.values(o.zones).reduce((a,b)=>a+b.length,0);if(!n){alert('カードが見つかりません。カード画像の表示後に再実行してください');return}const t=JSON.stringify(o);const ok=()=>alert(o.name+'（'+n+'枚）をコピーしました');if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,()=>prompt('この文字列をコピーしてください',t));else prompt('この文字列をコピーしてください',t)})()`;
+$('#bmLink').href=BM;$('#bmCode').value=BM;
+$('#bmLink').addEventListener('click',e=>{e.preventDefault();$('#bmMsg').textContent='このボタンはブックマークバーへドラッグして登録してください'});
+$('#bCopyBm').addEventListener('click',()=>{
+  const done=()=>$('#bmMsg').textContent='コピーしました';
+  if(navigator.clipboard)navigator.clipboard.writeText(BM).then(done,()=>{$('#bmCode').select();document.execCommand('copy');done()});
+  else{$('#bmCode').select();document.execCommand('copy');done()}
+});
+
+/* ---------- 上部ボタン ---------- */
+$('#bStart').onclick=()=>{if(!S.p.top.src&&!S.p.bottom.src){flash('先にデッキを読み込んでください');return}startGame($('#sFirst').value)};
+$('#bEnd').onclick=endTurn;
+$('#bUndo').onclick=undo;
+$('#cHide').onchange=e=>{OPT.hide=e.target.checked;saveOpt();sel=null;closeMenu();render()};
+$('#cFlip').onchange=e=>{OPT.flip=e.target.checked;saveOpt();sel=null;closeMenu();render()};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('textarea,input'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  if(e.key==='Escape'){sel=null;stackMode=false;closeMenu();document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'));view=null;render()}
+});
+
+buildSetup();render();
+}
+</script>
+</body>
+</html>
