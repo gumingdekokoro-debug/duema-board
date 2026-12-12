@@ -10,6 +10,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 #app{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);height:var(--vh)}
+#app.noside{grid-template-columns:minmax(0,1fr)}
+#app.noside #side{display:none}
 #side{order:1;overflow-y:auto;background:#0a1525;border-right:1px solid var(--line);padding:12px 14px 24px}
 #play{order:2;display:flex;flex-direction:column;min-height:0;height:var(--vh)}
 @media (orientation:portrait){
@@ -36,6 +38,7 @@ button:disabled{opacity:.4;cursor:default}
 #info{margin-left:auto;padding-left:10px;font-size:13px;opacity:.9}
 </style>
 <div id="bar">
+  <button id="bSide">設定を閉じる</button>
   <button id="bEnd">ターン終了</button>
   <button id="bUndo">元に戻す</button>
   <span id="info">左（縦長画面では下）の設定でデッキを読み込んでください</span>
@@ -168,7 +171,7 @@ ol{padding-left:20px;margin:6px 0}
 .pbox{margin-top:8px}
 details summary{cursor:pointer;font-weight:600;font-size:14px;margin:6px 0}
 </style>
-  <h2>設定</h2>
+  <div class="row" style="justify-content:space-between;margin:0"><h2 style="margin:4px 0">設定</h2><button id="bSideClose">閉じる ×</button></div>
   <h3 class="step"><span>1</span>デッキを取り込む</h3>
   <p>ガチまとめのデッキページのURLを貼り付けて「デッキページを開く」を押します。開いたページでカード画像が表示されたら、ブックマーク「デッキ取得」を押してください。この画面にデッキが読み込まれます。</p>
   <input id="urlIn" type="url" inputmode="url" placeholder="https://gachi-matome.com/deckrecipe-detail-dm/?tcgrevo_deck_maker_deck_id=…">
@@ -233,7 +236,7 @@ let uid=1;
 const newP=()=>({name:'',src:null,deck:[],hand:[],shield:[],mana:[],battle:[],field:[],free:[],grave:[],hyper:[],gr:[]});
 let S={p:{top:newP(),bottom:newP()},turn:0,active:'bottom'};
 const LSO='duemaBoard.opt.v1';
-let OPT={hide:true,flip:false};
+let OPT={hide:true,flip:false,side:true};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem(LSO)||'{}'))}catch(_){}
 const saveOpt=()=>{try{localStorage.setItem(LSO,JSON.stringify(OPT))}catch(_){}};
 let hist=[],sel=null,stackMode=false,menuCtx=null,view=null;
@@ -646,6 +649,9 @@ $('#bCopyBm').addEventListener('click',()=>{
 
 /* ---------- 上部ボタン ---------- */
 $('#bStart').onclick=()=>{if(!S.p.top.src&&!S.p.bottom.src){flash('先にデッキを読み込んでください');return}startGame($('#sFirst').value)};
+function applySide(){$('#app').classList.toggle('noside',!OPT.side);$('#bSide').textContent=OPT.side?'設定を閉じる':'設定を開く'}
+const toggleSide=()=>{OPT.side=!OPT.side;saveOpt();applySide();closeMenu()};
+$('#bSide').onclick=toggleSide;$('#bSideClose').onclick=toggleSide;
 $('#bEnd').onclick=endTurn;
 $('#bUndo').onclick=undo;
 $('#cHide').onchange=e=>{OPT.hide=e.target.checked;saveOpt();sel=null;closeMenu();render()};
@@ -656,7 +662,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){sel=null;stackMode=false;closeMenu();document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'));view=null;render()}
 });
 
-buildSetup();render();checkImport();
+buildSetup();applySide();render();checkImport();
 }
 </script>
 </body>
